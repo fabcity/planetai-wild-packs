@@ -200,7 +200,8 @@ for loc in ("en", "id"):
     assert t.startswith(m[f"text_{loc}"].split("\n")[0]) and "Uluwatu" in t, t
 assert m["feed_en"].endswith("This comes from a 16 km model. Check before you go."), m["feed_en"]
 assert m["feed_id"].endswith("Cek dulu sebelum berangkat."), m["feed_id"]
-assert m["feed_en"] == m["text_en"].rsplit("\n", 1)[0], "the feed line is the message less the ask"
+for loc in ("en", "id"):
+    assert m[f"feed_{loc}"] == m[f"text_{loc}"].rsplit("\n", 1)[0], f"the {loc} feed line is the message less the ask"
 env(SURF_SPOTS="green-bowl")
 m = {s["sensor_id"]: s for s in A.fetch(HC())[0]}["surf"]["meta"]
 assert json.loads(m["windows"])[0]["runs"] == [] and "nothing looks good" in m["feed_en"], m

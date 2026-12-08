@@ -22,7 +22,7 @@ assert (R["level"], R["cooldown_minutes"]) == ("warn", 720), R
 BUTTONS = json.dumps([[{"text": {"en": "I went", "es": "Fui", "id": "Saya pergi"}, "value": "went"}]])
 
 
-WINDOWS = json.dumps([{"spot": "Keramas", "day": "2026-11-03", "runs": [[6.5, 9.5]], "line": {"en": "1.6 m at 13 s, light offshore", "id": "1,6 m tiap 13 s"}}])
+WINDOWS = json.dumps([{"spot": "Keramas", "day": "2026-11-03", "runs": [[6.5, 9.5]], "line": {"en": "1.6 m at 13 s, light offshore", "id": "1.6 m tiap 13 s"}}])
 
 
 def meta(fetched="2026-11-02", any_="1"):

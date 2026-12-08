@@ -300,10 +300,15 @@ def ahead_text(picked: list[tuple[dict, dict]], locale: str, limit: int = 160) -
 
 
 def message(days: list[tuple[str, list]], locale: str, comfort_kw: float) -> str:
+    return _message(days, locale, comfort_kw, ask=True)
+
+
+def _message(days: list[tuple[str, list]], locale: str, comfort_kw: float, ask: bool) -> str:
     """The evening message. The rule appends ` {act} <your words>` to it; buttons come under it when the node sends them."""
     W = WORDS.get(locale, WORDS["en"])
     body = "\n\n".join(day_text(d, p, locale, comfort_kw) for d, p in days)
-    return f"{W['b_head']}\n\n{body}\n\n{W['b_foot']}"
+    foot = W["b_foot"] if ask else W["b_foot"].split("\n")[0]
+    return f"{W['b_head']}\n\n{body}\n\n{foot}"
 
 
 def keyboard(spots: list[dict]) -> list[list[dict]]:
@@ -323,11 +328,9 @@ def keyboard(spots: list[dict]) -> list[list[dict]]:
 
 
 def feed_message(days: list[tuple[str, list]], locale: str, comfort_kw: float) -> str:
-    """The evening message for a community node's subscribers: the same words, without the ask. A community node has no
-    /act, no buttons and no journal, so the footer keeps its first line ("check before you go") and drops "How was it?"."""
-    W = WORDS.get(locale, WORDS["en"])
-    body = "\n\n".join(day_text(d, p, locale, comfort_kw) for d, p in days)
-    return f"{W['b_head']}\n\n{body}\n\n{W['b_foot'].split(chr(10))[0]}"
+    """The evening message for a community node's subscribers: `message` without its ask. A community node has no /act,
+    no buttons and no journal, so the footer keeps its first line ("check before you go") and drops "How was it?"."""
+    return _message(days, locale, comfort_kw, ask=False)
 
 
 LINE = {"en": {"waves": "{h} m at {t} s", "light": "light offshore", "off": "offshore", "glassy": "glassy",
