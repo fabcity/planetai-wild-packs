@@ -66,12 +66,11 @@ three-hour timer alone. The bot can run it when I ask it how Bingin looks tomorr
 
 ## Surf as a feed on a community node
 
-A community node has no /act, no buttons and no journal, so there the 17:00 message goes to the people who subscribed to
-Surf in the node's Telegram page. They get the same two days as the message above, ending at "Check before you go.",
-with no question to answer and nothing to tap. Alongside the words the page gets tomorrow's good hours for every spot
-in `SURF_SPOTS`, in the order they are listed, and draws them as a strip from 06:00 to 18:00 with a line of swell and
-wind under each. A spot with no good hour is still listed, with "no good hours". This needs node v0.94.0 or later. On a
-private node nothing changes.
+On a community node the 17:00 message goes to the people who ticked Surf on the node's page in Telegram. The keeper
+doesn't get it. It is the same two days, without the question at the end and without buttons, since a community node
+keeps no journal and takes no /act. The page also gets tomorrow's good hours at every spot in `SURF_SPOTS`, in that
+order, and draws each as a strip with the swell and wind under it; a spot with no good hour is listed too. ALERT_LEVEL
+doesn't matter here, the feed goes out either way. This needs node v0.94.0 or later. On a private node nothing changes.
 
 ## Settings
 
