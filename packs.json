@@ -125,7 +125,7 @@
     "name": "China's official air stations (CNEMC)",
     "source": "fabcity/planetai-wild-packs/packs/cnemc",
     "author": "Tomas Diez (Fab City Foundation)",
-    "reads": "Every hour, one Chinese city's official air stations from the national monitoring centre's public page (CNEMC): PM2.5, PM10, ozone, NO2, SO2, CO and China's AQI, station by station, the one nearest the node and the city's middle, as a section on Now and readouts under Air (key-free); kept on the node",
+    "reads": "Every hour, one Chinese city's official air stations from the national monitoring centre's public page (CNEMC): PM2.5, PM10, ozone, NO2, SO2, CO and China's AQI, station by station, the one nearest the node, and the city's middle for PM2.5, PM10, ozone, NO2 and the AQI, as a section on Now and readouts under Air (key-free); kept on the node",
     "kind": "code",
     "licence": "Apache-2.0 (code); CNEMC's data, published with no licence stated, kept on the node (data)",
     "tested_with": "v0.93.0",

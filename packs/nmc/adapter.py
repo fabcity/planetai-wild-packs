@@ -180,25 +180,62 @@ def _get(hc, name: str, path: str, params: dict):
     return data
 
 
+def _saved() -> Path:
+    return Path(os.getenv("PACK_OUT", "/app/out")) / "nmc.sensor.json"
+
+
+def _save(sensor: dict) -> None:
+    """The last sensor the weather call made, whole, so a warnings call between two weather calls knows the station's
+    province and city and hands the node the same sensor back, its Next days line included."""
+    import json
+    f = _saved()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f.name + ".part")
+    tmp.write_text(json.dumps(sensor, ensure_ascii=False))
+    tmp.replace(f)
+
+
+def _load() -> dict | None:
+    import json
+    try:
+        return json.loads(_saved().read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def fetch(hc):
-    """Contract: (sensors, readings)."""
+    """Contract: (sensors, readings). The weather and the warnings keep their own clocks: a warnings call that failed
+    is asked again after RETRY_S even while the weather waits its 30 minutes. A failed warnings call stores nothing;
+    one that answered with none stores 0."""
     code = station()
     if not code:
         log.info("nmc: set NMC_STATION (the code nmc.cn gives the city, e.g. AhpEU for Shenzhen) or NODE_CITY")
         return [], []
+    readings, sensor = [], None
     data = _get(hc, "weather", "/weather", {"stationid": code})
-    if not data or not data.get("real"):
+    if data and data.get("real"):
+        now = datetime.now(CST)
+        sensor = _sensor(data["real"], {"fetched": now.isoformat(timespec="minutes"), "asked": code,
+                                        **ahead(data, now.date())})
+        readings = hours(data)
+    else:
+        sensor = _load()
+        if sensor and sensor["meta"].get("asked") != code:
+            sensor = None                                   # NMC_STATION changed since: wait for its own weather
+    if sensor is None:
         return [], []
-    real = data["real"]
-    now = datetime.now(CST)
-    meta = {"fetched": now.isoformat(timespec="minutes"), **ahead(data, now.date())}
-    readings = hours(data)
-    st = real.get("station") or {}
+    meta = sensor["meta"]
     alarms = _get(hc, "alarms", "/findAlarm", {"pageNo": 1, "pageSize": 100, "signaltype": "", "signallevel": "",
-                                               "province": st.get("province") or ""})
+                                               "province": meta.get("province") or ""})
     if alarms is not None:
-        kept, top = warnings(((alarms.get("page") or {}).get("list")), st.get("city") or "")
+        kept, top = warnings(((alarms.get("page") or {}).get("list")), meta.get("city") or "")
         meta["warnings"] = kept
-        hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-        readings += [(hour, SID, "warnings", float(len(kept))), (hour, SID, "warning_level", float(top))]
-    return [_sensor(real, meta)], readings
+        # stamped to the second: two polls in one hour are two rows, so a warning that rises or clears shows at once
+        at = datetime.now(timezone.utc).replace(microsecond=0)
+        readings += [(at, SID, "warnings", float(len(kept))), (at, SID, "warning_level", float(top))]
+    elif not data:
+        return [], []                                       # neither call ran: nothing new to hand the node
+    elif (prev := _load()) and "warnings" in prev["meta"]:
+        meta["warnings"] = prev["meta"]["warnings"]         # the weather is new, the warnings are the last ones heard
+    _save(sensor)
+    return [sensor], readings

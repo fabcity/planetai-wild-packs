@@ -62,6 +62,14 @@ assert s3[-1]["meta"]["below"] == {"pm25": "<3"}, s3[-1]["meta"]
 s4, r4 = A.rows([station("a", 22.55, 114.06, PM2_5="10"), station("b", 22.55, 114.06, PM2_5="20")], NODE, 15)
 assert [v for _, sid, m, v in r4 if sid == "cnemc-city" and m == "pm25"] == [15.0]
 
+# ranked and limited on the unrounded distance: 15.4 km is beyond 15, and 0.6 km beats 1.4 km
+near_mid = (22.5446, 114.0545)
+s5, _ = A.rows([station("far", 22.5446 + 15.4 / 111.2, 114.0545)], near_mid, 15)
+assert "cnemc-nearest" not in [x["sensor_id"] for x in s5], "15.4 km is not within 15"
+s6, _ = A.rows([station("a14", 22.5446 + 1.4 / 111.2, 114.0545), station("b06", 22.5446 + 0.6 / 111.2, 114.0545)], near_mid, 15)
+n6 = [x for x in s6 if x["sensor_id"] == "cnemc-nearest"][0]
+assert n6["meta"]["station"] == "b06" and n6["meta"]["km"] == 1, n6["meta"]
+
 # nothing within reach: no nearest, the stations and the city still come
 s2, _ = A.rows(STATIONS, (31.23, 121.47), 15)
 assert "cnemc-nearest" not in [s["sensor_id"] for s in s2]
@@ -104,5 +112,14 @@ class Down:
 
 os.environ["PACK_OUT"] = tempfile.mkdtemp()
 assert A.fetch(Down()) == ([], []), "a page that is down stores nothing and raises nothing"
+
+# stations that answer but cannot be read are logged, not passed over in silence
+import logging  # noqa: E402
+seen = []
+h = logging.Handler(); h.emit = lambda r: seen.append(r.getMessage())
+A.log.addHandler(h)
+os.environ["PACK_OUT"] = tempfile.mkdtemp()
+assert A.fetch(HC([{"StationCode": "x", "Latitude": "22.5", "Longitude": "114", "Time": "renamed"}])) == ([], [])
+assert any("none could be read" in m for m in seen), seen
 assert A._stamp().stat().st_mtime > datetime.now().timestamp() + 500, "and is asked again in 10 minutes"
 print("cnemc: ok")
