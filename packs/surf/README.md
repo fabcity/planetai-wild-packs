@@ -64,6 +64,15 @@ The name can be an id, a name or an alias, so `ulu` and `padang padang` work, an
 fetches now with the same three requests, reads the same settings and `ALERT_LOCALE`, stores nothing, and leaves the
 three-hour timer alone. The bot can run it when I ask it how Bingin looks tomorrow.
 
+## Surf as a feed on a community node
+
+A community node has no /act, no buttons and no journal, so there the 17:00 message goes to the people who subscribed to
+Surf in the node's Telegram page. They get the same two days as the message above, ending at "Check before you go.",
+with no question to answer and nothing to tap. Alongside the words the page gets tomorrow's good hours for every spot
+in `SURF_SPOTS`, in the order they are listed, and draws them as a strip from 06:00 to 18:00 with a line of swell and
+wind under each. A spot with no good hour is still listed, with "no good hours". This needs node v0.94.0 or later. On a
+private node nothing changes.
+
 ## Settings
 
 - `SURF_SPOTS`: the ids from `spots.yml` to watch, comma-separated. Blank keeps the pack idle, with no network.

@@ -320,3 +320,44 @@ def keyboard(spots: list[dict]) -> list[list[dict]]:
                  {"text": {loc: WORDS[loc]["elsewhere"] for loc in L}, "value": "elsewhere", "stage": "acted",
                   "ask": {loc: WORDS[loc]["ask_else"] for loc in L}}])
     return rows
+
+
+def feed_message(days: list[tuple[str, list]], locale: str, comfort_kw: float) -> str:
+    """The evening message for a community node's subscribers: the same words, without the ask. A community node has no
+    /act, no buttons and no journal, so the footer keeps its first line ("check before you go") and drops "How was it?"."""
+    W = WORDS.get(locale, WORDS["en"])
+    body = "\n\n".join(day_text(d, p, locale, comfort_kw) for d, p in days)
+    return f"{W['b_head']}\n\n{body}\n\n{W['b_foot'].split(chr(10))[0]}"
+
+
+LINE = {"en": {"waves": "{h} m at {t} s", "light": "light offshore", "off": "offshore", "glassy": "glassy",
+               "wind": "wind {w} km/h{d}", "from": " from the {d}"},
+        "id": {"waves": "{h} m tiap {t} s", "light": "angin ringan dari darat", "off": "angin dari darat", "glassy": "mulus",
+               "wind": "angin {w} km/h{d}", "from": " dari {d}"}}
+LIGHT_KMH = 15
+
+
+def window_runs(a: dict) -> list[list[float]]:
+    """Every good run as [from, to] in local decimal hours, end-exclusive as the message prints it: 05..12 is [5, 13],
+    and the hour 18 ends at dusk, [15, 18.5]."""
+    return [[f, 18.5 if t == LAST_H else t + 1] for f, t in a["runs"]]
+
+
+def window_line(spot: dict, a: dict, locale: str) -> str:
+    """Swell height, period and wind in one short line, "1.5 m at 12 s, light offshore". Empty when nothing is good."""
+    if not a["good"]:
+        return ""
+    W = LINE[locale]
+    s = a["swell"]
+    off = a["wdir"] is not None and within(a["wdir"], spot["offshore"])
+    glassy = round(a["wind"]) < GLASSY_KMH and not off
+    wind = (W["light"] if round(a["wind"]) < LIGHT_KMH else W["off"]) if off else W["glassy"] if glassy else \
+        W["wind"].format(w=f"{a['wind']:.0f}", d=W["from"].format(d=_compass(a["wdir"], locale)) if a["wdir"] is not None else "")
+    return f"{W['waves'].format(h='%.1f' % s['h'], t='%.0f' % s['t'])}, {wind}"
+
+
+def windows(results: list[tuple[dict, dict]], day: str) -> list[dict]:
+    """The structured side of the feed line: one entry for every spot of `day`, in the order given, `runs: []` where
+    nothing is good. The Telegram page draws these as strips."""
+    return [{"spot": sp["name"], "day": day, "runs": window_runs(a),
+             "line": {loc: window_line(sp, a, loc) for loc in ("en", "id")}} for sp, a in results]

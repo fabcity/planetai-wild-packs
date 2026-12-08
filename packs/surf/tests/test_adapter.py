@@ -125,7 +125,7 @@ assert (S["source"], S["kind"], S["scale"], S["cadence"], S["local"], S["indoor"
 assert (S["lat"], S["lon"]) == (-8.815, 115.087), "the first watched spot's position"
 m = S["meta"]
 ahead = {f"ahead_{loc}_{d}" for loc in ("en", "es", "id") for d in ("d1", "d2")}
-assert set(m) == {"attribution", "fetched", "any", "text_en", "text_es", "text_id", "buttons"} | ahead, set(m)
+assert set(m) == {"attribution", "fetched", "any", "text_en", "text_es", "text_id", "buttons", "feed_en", "feed_id", "windows"} | ahead, set(m)
 assert m["fetched"] == "2026-10-27" and m["any"] == "1", m
 assert m["text_en"].startswith("🌊 Surf in the next two days") and "Wednesday 28 Oct" in m["text_en"], m["text_en"]
 assert m["text_es"].startswith("🌊 Olas en los próximos dos días") and m["text_id"].startswith("🌊 Ombak dua hari"), m
@@ -179,5 +179,40 @@ seen.clear()
 m = {s["sensor_id"]: s for s in A.fetch(HC())[0]}["surf"]["meta"]
 assert not [x for x in seen if "SURF_" in x] and "big for you right now" in m["text_en"], (seen, m["text_en"])
 print("  a bad SURF_HOURS, SURF_SESSION_H or SURF_COMFORT_KW warns once and falls back; a blank one does not")
+
+env(SURF_SPOTS="uluwatu,green-bowl")
+m = {s["sensor_id"]: s for s in A.fetch(HC())[0]}["surf"]["meta"]
+assert set(m) >= {"windows", "feed_en", "feed_id"}, set(m)
+w = json.loads(m["windows"])
+assert [x["spot"] for x in w] == ["Uluwatu", "Green Bowl"], "every watched spot, in SURF_SPOTS order, good or not"
+assert all(x["day"] == "2026-10-28" for x in w), "tomorrow only"
+assert w[0]["runs"] == [[5, 13], [15, 18.5]], w[0]      # every good run, end-exclusive, hour 18 ends at 18:30
+assert w[1]["runs"] == [], w[1]
+assert w[0]["line"] == {"en": "1.5 m at 12 s, light offshore", "id": "1.5 m tiap 12 s, angin ringan dari darat"}, w[0]
+assert set(w[1]["line"]) == {"en", "id"}, w[1]
+env(SURF_SPOTS="green-bowl,uluwatu")
+w2 = json.loads({s["sensor_id"]: s for s in A.fetch(HC())[0]}["surf"]["meta"]["windows"])
+assert [x["spot"] for x in w2] == ["Green Bowl", "Uluwatu"], "SURF_SPOTS order, not alphabetical"
+for loc in ("en", "id"):
+    t = m[f"feed_{loc}"]
+    assert "{" not in t and "}" not in t and "How was it" not in t and "Bagaimana ombaknya" not in t, t
+    assert not t.rstrip().endswith("Write:") and not t.rstrip().endswith("Tulis:"), t
+    assert t.startswith(m[f"text_{loc}"].split("\n")[0]) and "Uluwatu" in t, t
+assert m["feed_en"].endswith("This comes from a 16 km model. Check before you go."), m["feed_en"]
+assert m["feed_id"].endswith("Cek dulu sebelum berangkat."), m["feed_id"]
+assert m["feed_en"] == m["text_en"].rsplit("\n", 1)[0], "the feed line is the message less the ask"
+env(SURF_SPOTS="green-bowl")
+m = {s["sensor_id"]: s for s in A.fetch(HC())[0]}["surf"]["meta"]
+assert json.loads(m["windows"])[0]["runs"] == [] and "nothing looks good" in m["feed_en"], m
+print("  windows: tomorrow, every spot in SURF_SPOTS order, runs end-exclusive; feed text has no ask and no brace")
+
+pk = yaml.safe_load((HERE.parent / "pack.yaml").read_text())
+assert pk["requires"] == {"node": ">=0.94.0"} and pk["version"] == "0.4.0", (pk["requires"], pk["version"])
+assert pk["feeds"] == [{"name": "surf", "icon": "🏄", "after": "heat",
+    "en": {"label": "Surf", "about": "Which spots look good tomorrow and the day after, and at what hours.",
+           "when": "17:00, the day before"},
+    "id": {"label": "Selancar", "about": "Pantai mana yang terlihat bagus besok dan lusa, dan pada jam berapa.",
+           "when": "17.00, sehari sebelumnya"}}], pk["feeds"]
+print("  pack.yaml: the feeds entry and the 0.94.0 floor")
 
 print("surf adapter: all checks passed")

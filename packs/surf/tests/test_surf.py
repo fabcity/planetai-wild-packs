@@ -358,4 +358,17 @@ assert len(t) == 3 * 39 + 2 * 3 <= 160 and t.count(" · ") == 2 and t.endswith("
 assert len(S.ahead_text(long[:4], "en", limit=10**6)) > 160, "the fourth would have gone over, so it is cut whole, not mid-name"
 print("  ahead_text: best window per spot, 18:30 at dusk, localized nothing, 160 characters at a spot boundary")
 
+sp = {"name": "Keramas", "offshore": (60, 150)}
+def A(runs, wind, wdir, h=1.6, t=13.0):
+    return {"good": bool(runs), "runs": runs, "swell": {"h": h, "t": t}, "wind": wind, "wdir": wdir}
+assert S.window_runs(A([(6, 8), (15, 18)], 5, 90)) == [[6, 9], [15, 18.5]] and S.window_runs(A([], 0, None)) == []
+assert S.window_line(sp, A([(6, 8)], 10, 90), "en") == "1.6 m at 13 s, light offshore"
+assert S.window_line(sp, A([(6, 8)], 20, 90), "en") == "1.6 m at 13 s, offshore"
+assert S.window_line(sp, A([(6, 8)], 4, 270), "en") == "1.6 m at 13 s, glassy"
+assert S.window_line(sp, A([(6, 8)], 20, 270), "en") == "1.6 m at 13 s, wind 20 km/h from the W"
+assert S.window_line(sp, A([(6, 8)], 10, 90), "id") == "1.6 m tiap 13 s, angin ringan dari darat"
+assert S.window_line(sp, A([(6, 8)], 20, 270), "id") == "1.6 m tiap 13 s, angin 20 km/h dari W"
+assert S.window_line(sp, A([], 0, None), "en") == ""
+print("  windows: runs end-exclusive in decimal hours, the one-line swell and wind in en and id")
+
 print("surf: all checks passed")
