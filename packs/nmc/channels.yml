@@ -1,0 +1,12 @@
+# What each metric IS for this source. See the node's docs/PACKS.md.
+# nmc.cn publishes these on public pages with no licence and no terms, so every channel is `private`: the node's page,
+# readouts and sections use them, and nothing about them leaves the node. A national station kilometres away, never
+# comparable with the house's own sensors.
+- { source: nmc, metric: temp,           role: private, comparable: false, unit: "°C" }
+- { source: nmc, metric: humidity,       role: private, comparable: false, unit: "%" }
+- { source: nmc, metric: pressure,       role: private, comparable: false, unit: "kPa" }
+- { source: nmc, metric: wind_speed,     role: private, comparable: false, unit: "km/h" }
+- { source: nmc, metric: wind_direction, role: private, comparable: false, unit: "°" }
+- { source: nmc, metric: rainfall_1h,    role: private, comparable: false, unit: "mm" }
+- { source: nmc, metric: warnings,       role: private, comparable: false, unit: "warnings" }
+- { source: nmc, metric: warning_level,  role: private, comparable: false, unit: "0 none, 1 blue, 2 yellow, 3 orange, 4 red" }

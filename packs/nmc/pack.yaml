@@ -1,0 +1,48 @@
+id: nmc
+name: China's national weather station and forecast (NMC)
+description: >-
+  One Chinese city's national weather station, hour by hour, its official forecast for tomorrow and the day after as a
+  line in Next days, and the weather warnings in force that name the city. From the public pages of China's National
+  Meteorological Centre (nmc.cn), key-free. Kept on the node.
+author: Tomas Diez (Fab City Foundation)
+version: 0.1.0
+# 0.91: `ahead:` (a line in Next days). It also covers `role: private` (0.82) and sections (0.76).
+requires: { node: ">=0.91.0" }
+kind: code
+domain: weather
+metrics: [temp, humidity, pressure, wind_speed, wind_direction, rainfall_1h, warnings, warning_level]
+scales: [region]
+env:
+  - "# nmc: the station code nmc.cn gives the city (AhpEU Shenzhen, WwcJd Shanghai). Blank reads NODE_CITY for the"
+  - "# cities the pack knows. Another city's code is in http://www.nmc.cn/rest/province/<province code>."
+  - "NMC_STATION="
+needs: >-
+  www.nmc.cn over HTTP: two calls every 30 minutes, about 30 kB together. No key. It answers only a request that looks
+  like a browser coming from nmc.cn.
+attribution: >-
+  National Meteorological Centre, China Meteorological Administration (中央气象台), nmc.cn. No licence is published
+  for these pages; the readings stay on this node.
+ahead: { id: nmc, title: { en: Official forecast, es: Pronóstico oficial, id: Prakiraan resmi }, sensor: nmc, days: [ahead_d1, ahead_d2] }
+
+sections:
+  - id: nmc
+    stage: observe
+    title: { en: "The national weather station", id: "Stasiun cuaca nasional", es: "La estación meteorológica nacional" }
+    order: 47
+    note:
+      en: The city's station of China's National Meteorological Centre, every hour, and the warnings in force that name the city (1 blue, 2 yellow, 3 orange, 4 red). Measured there, not here. Its forecast for the next two days is a line in Next days.
+      id: Stasiun kota milik Pusat Meteorologi Nasional Tiongkok, tiap jam, dan peringatan yang berlaku untuk kota ini (1 biru, 2 kuning, 3 oranye, 4 merah). Diukur di sana, bukan di sini. Prakiraannya untuk dua hari ke depan ada di Hari-hari berikutnya.
+      es: La estación de la ciudad del Centro Meteorológico Nacional de China, cada hora, y los avisos vigentes que nombran la ciudad (1 azul, 2 amarillo, 3 naranja, 4 rojo). Se mide allí, no aquí. Su pronóstico para los dos próximos días es una línea en Próximos días.
+    readouts:
+      - { metric: temp, sensor_id: nmc, unit: °C, dp: 1, label: { en: air, id: udara, es: aire } }
+      - { metric: humidity, sensor_id: nmc, unit: "%", dp: 0, label: { en: humidity, id: kelembapan, es: humedad } }
+      - { metric: wind_speed, sensor_id: nmc, unit: km/h, dp: 0, label: { en: wind, id: angin, es: viento } }
+      - { metric: rainfall_1h, sensor_id: nmc, unit: mm, dp: 1, label: { en: rain in the last hour, id: hujan sejam terakhir, es: lluvia en la última hora } }
+      - { metric: warning_level, sensor_id: nmc, unit: of 4, dp: 0, label: { en: highest warning in force, id: peringatan tertinggi yang berlaku, es: aviso más alto vigente } }
+
+readouts:
+  heat:
+    - { metric: temp, sensor_id: nmc, unit: °C, dp: 1,
+        label: { en: Air at the national weather station (NMC), id: Udara di stasiun cuaca nasional (NMC), es: Aire en la estación meteorológica nacional (NMC) } }
+    - { metric: humidity, sensor_id: nmc, unit: "%", dp: 0,
+        label: { en: Humidity at the national weather station (NMC), id: Kelembapan di stasiun cuaca nasional (NMC), es: Humedad en la estación meteorológica nacional (NMC) } }

@@ -1,0 +1,49 @@
+id: cnemc
+name: China's official air stations (CNEMC)
+description: >-
+  The official air stations of one Chinese city, every hour, from the national monitoring centre's public page:
+  PM2.5, PM10, ozone, NO2, SO2, CO and China's AQI, station by station, the one nearest this node and the city's
+  median. Key-free. Kept on the node.
+author: Tomas Diez (Fab City Foundation)
+version: 0.1.0
+# 0.82: `role: private` in channels.yml. Readouts and sections need 0.76, so 0.82 covers both.
+requires: { node: ">=0.82" }
+kind: code
+domain: air
+metrics: [pm25, pm10, o3, o3_8h, no2, so2, co, aqi_cn]
+scales: [region]
+env:
+  - "# cnemc: the city as CNEMC writes it, with 市 (深圳市, 上海市). Blank reads NODE_CITY for the cities the pack knows."
+  - "CNEMC_CITY="
+  - "# cnemc: how far the nearest station may be, in km, before the node says it has no station near enough"
+  - "CNEMC_RADIUS_KM=15"
+needs: >-
+  air.cnemc.cn on port 18007 over HTTPS: one call every 30 minutes, about 15 kB. No key. It answers only a request
+  that looks like a browser.
+attribution: >-
+  China National Environmental Monitoring Centre (中国环境监测总站), air.cnemc.cn. No licence is published for the
+  page; the readings stay on this node.
+
+sections:
+  - id: cnemc
+    stage: observe
+    title: { en: "Official air stations", id: "Stasiun udara resmi", es: "Estaciones oficiales de aire" }
+    order: 46
+    note:
+      en: The government's air stations in this city, published every hour by China's national monitoring centre. The nearest one is the closest within reach of this node; the city figure is the middle of all of them. Measured there, not here.
+      id: Stasiun udara pemerintah di kota ini, diterbitkan tiap jam oleh pusat pemantauan nasional Tiongkok. Yang terdekat adalah stasiun paling dekat dengan node ini; angka kota adalah nilai tengah semuanya. Diukur di sana, bukan di sini.
+      es: Las estaciones de aire del gobierno en esta ciudad, publicadas cada hora por el centro nacional de monitoreo de China. La más cercana es la que está más cerca de este nodo; la cifra de la ciudad es la mediana de todas. Se miden allí, no aquí.
+    readouts:
+      - { metric: pm25, sensor_id: cnemc-nearest, unit: µg/m³, dp: 0, label: { en: PM2.5 at the nearest station, id: PM2.5 di stasiun terdekat, es: PM2.5 en la estación más cercana } }
+      - { metric: pm10, sensor_id: cnemc-nearest, unit: µg/m³, dp: 0, label: { en: PM10 at the nearest station, id: PM10 di stasiun terdekat, es: PM10 en la estación más cercana } }
+      - { metric: o3, sensor_id: cnemc-nearest, unit: µg/m³, dp: 0, label: { en: ozone at the nearest station, id: ozon di stasiun terdekat, es: ozono en la estación más cercana } }
+      - { metric: no2, sensor_id: cnemc-nearest, unit: µg/m³, dp: 0, label: { en: NO2 at the nearest station, id: NO2 di stasiun terdekat, es: NO2 en la estación más cercana } }
+      - { metric: pm25, sensor_id: cnemc-city, unit: µg/m³, dp: 0, label: { en: PM2.5 across the city, id: PM2.5 di seluruh kota, es: PM2.5 en toda la ciudad } }
+      - { metric: aqi_cn, sensor_id: cnemc-city, unit: AQI, dp: 0, label: { en: China AQI across the city, id: AQI Tiongkok di seluruh kota, es: AQI de China en toda la ciudad } }
+
+readouts:
+  air:
+    - { metric: pm25, sensor_id: cnemc-nearest, unit: µg/m³, dp: 0,
+        label: { en: PM2.5 at the nearest official station (CNEMC), id: PM2.5 di stasiun resmi terdekat (CNEMC), es: PM2.5 en la estación oficial más cercana (CNEMC) } }
+    - { metric: pm25, sensor_id: cnemc-city, unit: µg/m³, dp: 0,
+        label: { en: PM2.5 across the city's official stations (CNEMC), id: PM2.5 di stasiun resmi seluruh kota (CNEMC), es: PM2.5 en las estaciones oficiales de la ciudad (CNEMC) } }
