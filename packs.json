@@ -119,5 +119,27 @@
     "licence": "Apache-2.0 (code); Digital Subak's data, used with Radek Oborny's permission on the node only (data)",
     "tested_with": "v0.92.0",
     "status": "listed"
+  },
+  {
+    "id": "cnemc",
+    "name": "China's official air stations (CNEMC)",
+    "source": "fabcity/planetai-wild-packs/packs/cnemc",
+    "author": "Tomas Diez (Fab City Foundation)",
+    "reads": "Every hour, one Chinese city's official air stations from the national monitoring centre's public page (CNEMC): PM2.5, PM10, ozone, NO2, SO2, CO and China's AQI, station by station, the one nearest the node and the city's middle, as a section on Now and readouts under Air (key-free); kept on the node",
+    "kind": "code",
+    "licence": "Apache-2.0 (code); CNEMC's data, published with no licence stated, kept on the node (data)",
+    "tested_with": "v0.93.0",
+    "status": "listed"
+  },
+  {
+    "id": "nmc",
+    "name": "China's national weather station and forecast (NMC)",
+    "source": "fabcity/planetai-wild-packs/packs/nmc",
+    "author": "Tomas Diez (Fab City Foundation)",
+    "reads": "One Chinese city's national weather station from nmc.cn, hour by hour (air, humidity, pressure, wind, rain), the official forecast for tomorrow and the day after as a line in Next days in English, Spanish and Indonesian, and the warnings in force that name the city (key-free); kept on the node",
+    "kind": "code",
+    "licence": "Apache-2.0 (code); the National Meteorological Centre's data, published with no licence stated, kept on the node (data)",
+    "tested_with": "v0.93.0",
+    "status": "listed"
   }
 ]

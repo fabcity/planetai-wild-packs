@@ -1,0 +1,12 @@
+# What each metric IS for this source. See the node's docs/PACKS.md.
+# CNEMC publishes these on a public page with no licence and no terms, so every channel is `private`: the node's page,
+# readouts and sections use them, and nothing about them leaves the node. Government stations kilometres away, never
+# comparable with the house's own sensors. aqi_cn is China's AQI (HJ 633-2012), not the US index the node calls aqi.
+- { source: cnemc, metric: pm25,   role: private, comparable: false, unit: "µg/m³" }
+- { source: cnemc, metric: pm10,   role: private, comparable: false, unit: "µg/m³" }
+- { source: cnemc, metric: o3,     role: private, comparable: false, unit: "µg/m³" }
+- { source: cnemc, metric: o3_8h,  role: private, comparable: false, unit: "µg/m³ (8 h)" }
+- { source: cnemc, metric: no2,    role: private, comparable: false, unit: "µg/m³" }
+- { source: cnemc, metric: so2,    role: private, comparable: false, unit: "µg/m³" }
+- { source: cnemc, metric: co,     role: private, comparable: false, unit: "mg/m³" }
+- { source: cnemc, metric: aqi_cn, role: private, comparable: false }
