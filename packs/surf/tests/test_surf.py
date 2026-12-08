@@ -368,7 +368,19 @@ assert S.window_line(sp, A([(6, 8)], 4, 270), "en") == "1.6 m at 13 s, glassy"
 assert S.window_line(sp, A([(6, 8)], 20, 270), "en") == "1.6 m at 13 s, wind 20 km/h from the W"
 assert S.window_line(sp, A([(6, 8)], 10, 90), "id") == "1.6 m tiap 13 s, angin ringan dari darat"
 assert S.window_line(sp, A([(6, 8)], 20, 270), "id") == "1.6 m tiap 13 s, angin 20 km/h dari W"
-assert S.window_line(sp, A([], 0, None), "en") == ""
+assert S.window_line(sp, A([], 0, None), "en") == "", "no good run and no rows: nothing to say"
+def R(hr, h, t, w, d):
+    return {"hr": hr, "h1": h, "t1": t, "wind": w, "wdir": d}
+rows = [R(9, 1.0, 9.0, 10, 90), R(10, 1.4, 9.0, 20, 90), R(14, 3.0, 15.0, 30, 270), R(16, None, None, 5, 270)]
+no = A([], 0, None)
+assert S.window_line(sp, no, "en", rows, "08:30-12:00") == "1.2 m at 9 s, offshore", "hours 9 and 10 only, mean wind 15"
+assert S.window_line(sp, no, "id", rows, "08:30-12:00") == "1.2 m tiap 9 s, angin dari darat"
+assert S.window_line(sp, no, "en", rows, None) == "1.2 m at 9 s, offshore", "DEFAULT_HOURS: 9 and 10 have data, 16 has none"
+assert S.window_line(sp, no, "en", rows, "13:00-15:00") == "3.0 m at 15 s, wind 30 km/h from the W", "an hour no swell window or floor hides"
+assert S.window_line(sp, no, "en", rows, "20:00-22:00") == "1.8 m at 11 s, offshore", "none of the hours have data: every hour from 05 to 18 that does"
+assert S.window_line(sp, no, "en", [R(h, None, None, None, None) for h in range(24)], None) == ""
+assert S.window_line(sp, no, "en", [R(10, 1.2, 9.0, None, None)], None) == "1.2 m at 9 s", "swell but no wind: the waves alone"
+assert S.window_line(sp, A([(6, 8)], 10, 90), "en", rows, "08:30-12:00") == "1.6 m at 13 s, light offshore", "a good spot ignores rows"
 print("  windows: runs end-exclusive in decimal hours, the one-line swell and wind in en and id")
 
 print("surf: all checks passed")

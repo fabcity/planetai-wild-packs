@@ -101,14 +101,17 @@ def fetch(hc):
             log.warning("surf: SURF_HOURS=%r gives no hours; using %s", hours, S.DEFAULT_HOURS)
     session_h = _setting("SURF_SESSION_H", int, 2)
     comfort = _setting("SURF_COMFORT_KW", float, 15)
-    sensors, readings, days = [], [], ([], [])
+    sensors, readings, days, rows1 = [], [], ([], []), {}
     for sp, sw, td, wd in zip(watch, swell, tide, wind):
         sid = f"surf-{sp['id']}"
         sensors.append({"sensor_id": sid, "source": "surf", "name": sp["name"], "lat": sp["lat"], "lon": sp["lon"],
                         "indoor": False, "local": False, "kind": "model", "scale": "bioregion", "cadence": "PT3H",
                         "meta": {"attribution": ATTRIBUTION, "dates": [d1, d2]}})
         for n, (day, suffix) in enumerate(((d1, ""), (d2, "_d2"))):
-            a = S.assess(sp, S.day_rows(sw, td, wd, day), minp, hours or None, session_h)
+            rows = S.day_rows(sw, td, wd, day)
+            if n == 0:
+                rows1[sp["id"]] = rows
+            a = S.assess(sp, rows, minp, hours or None, session_h)
             days[n].append((sp, a))
             s, x = a["swell"] or {}, a["second"] or {}
             f, t = a["window"] or (None, None)
@@ -128,6 +131,6 @@ def fetch(hc):
                     "indoor": False, "local": False, "kind": "model", "scale": "bioregion", "cadence": "PT3H",
                     "meta": {"attribution": ATTRIBUTION, "fetched": today, "any": "1" if any(picked) else "0",
                              **{f"text_{loc}": t for loc, t in text.items()}, "buttons": json.dumps(buttons), **ahead,
-                             **{f"feed_{loc}": t for loc, t in feed.items()}, "windows": json.dumps(S.windows(days[0], d1))}})
+                             **{f"feed_{loc}": t for loc, t in feed.items()}, "windows": json.dumps(S.windows(days[0], d1, rows1, hours or None))}})
     readings.append((now, "surf", "surf_spots_good", float(sum(a["good"] for d in days for _, a in d))))
     return sensors, readings

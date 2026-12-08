@@ -189,7 +189,8 @@ assert all(x["day"] == "2026-10-28" for x in w), "tomorrow only"
 assert w[0]["runs"] == [[5, 13], [15, 18.5]], w[0]      # every good run, end-exclusive, hour 18 ends at 18:30
 assert w[1]["runs"] == [], w[1]
 assert w[0]["line"] == {"en": "1.5 m at 12 s, light offshore", "id": "1.5 m tiap 12 s, angin ringan dari darat"}, w[0]
-assert set(w[1]["line"]) == {"en", "id"}, w[1]
+assert w[1]["line"] == {"en": "1.5 m at 12 s, wind 14 km/h from the ESE",
+                        "id": "1.5 m tiap 12 s, angin 14 km/h dari ESE"}, "no good run: the means over SURF_HOURS' rows"
 env(SURF_SPOTS="green-bowl,uluwatu")
 w2 = json.loads({s["sensor_id"]: s for s in A.fetch(HC())[0]}["surf"]["meta"]["windows"])
 assert [x["spot"] for x in w2] == ["Green Bowl", "Uluwatu"], "SURF_SPOTS order, not alphabetical"
