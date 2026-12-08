@@ -101,17 +101,19 @@ def rows(stations: list, node: tuple | None, radius_km: float):
             continue
         sid = PREFIX + code
         kept.append((ts, s))
-        km = round(_km(*node, lat, lon)) if node else None
+        dist = _km(*node, lat, lon) if node else None      # ranked and limited unrounded; stored whole
+        km = round(dist) if dist is not None else None
         sensors.append(_sensor(sid, f"{s.get('PositionName')} ({s.get('Area')}), CNEMC", lat, lon,
                                {"station": code, "name_zh": s.get("PositionName"), "city": s.get("Area"),
                                 "quality": s.get("Quality"), "primary": s.get("PrimaryPollutant"), "km": km}))
         got = {m: _num(s.get(f)) for f, m in FIELDS.items()}
         readings += [(ts, sid, m, v) for m, v in got.items() if v is not None]
-        if km is not None and km <= radius_km and (near is None or km < near[0]):
-            near = (km, s, ts, got)
+        if dist is not None and dist <= radius_km and (near is None or dist < near[0]):
+            near = (dist, s, ts, got)
         hour = max(hour or ts, ts)
     if near:
-        km, s, ts, got = near
+        dist, s, ts, got = near
+        km = round(dist)
         sensors.append(_sensor(PREFIX + "nearest", f"Nearest official air station: {s.get('PositionName')}, CNEMC",
                                _num(s.get("Latitude")), _num(s.get("Longitude")),
                                {"station": s.get("StationCode"), "name_zh": s.get("PositionName"), "km": km}))
@@ -182,4 +184,8 @@ def fetch(hc):
     _next(EVERY_S)
     lat, lon = os.getenv("NODE_LAT"), os.getenv("NODE_LON")
     node = _middle(float(lat), float(lon)) if lat and lon else None
-    return rows(stations, node, float(os.getenv("CNEMC_RADIUS_KM", "15") or 15))
+    sensors, readings = rows(stations, node, float(os.getenv("CNEMC_RADIUS_KM", "15") or 15))
+    if not sensors:
+        log.warning("cnemc: %d stations answered for %s and none could be read (no code, place or time): "
+                    "has the page changed its fields?", len(stations), name)
+    return sensors, readings

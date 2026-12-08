@@ -37,7 +37,7 @@ It needs `PACKS_ALLOW_CODE=1` and node v0.91 or later (for the line in Next days
 ## Where the data goes
 
 The pages publish no licence and no terms, so every channel is `role: private`. The node's page, readouts, sections
-and Next days use them. The daily export, a parent's aggregates, the report bundle and agents never see them.
+and Next days use them. The daily export, a parent's aggregates and the report bundle never carry them.
 
 ## What it does not know
 

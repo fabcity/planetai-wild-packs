@@ -2,12 +2,13 @@ id: cnemc
 name: China's official air stations (CNEMC)
 description: >-
   The official air stations of one Chinese city, every hour, from the national monitoring centre's public page:
-  PM2.5, PM10, ozone, NO2, SO2, CO and China's AQI, station by station, the one nearest this node and the city's
-  median. Key-free. Kept on the node.
+  PM2.5, PM10, ozone, NO2, SO2, CO and China's AQI, station by station and at the one nearest this node, and the
+  city's middle for PM2.5, PM10, ozone, NO2 and the AQI. Key-free. Kept on the node.
 author: Tomas Diez (Fab City Foundation)
 version: 0.1.0
-# 0.82: `role: private` in channels.yml. Readouts and sections need 0.76, so 0.82 covers both.
-requires: { node: ">=0.82" }
+# 0.93: the node's ground.middle, which a station's distance is measured from. It covers `role: private` (0.82)
+# and readouts and sections (0.76).
+requires: { node: ">=0.93.0" }
 kind: code
 domain: air
 metrics: [pm25, pm10, o3, o3_8h, no2, so2, co, aqi_cn]

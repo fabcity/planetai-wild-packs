@@ -18,7 +18,7 @@ Three kinds of sensor, all `kind: portal` and `scale: region`, so they stay out 
 - `cnemc-<code>`, each station as published.
 - `cnemc-nearest`, the station nearest the node within `CNEMC_RADIUS_KM` (15 by default), under one id so the page can
   show it. Its distance is in whole km, from the middle of the node's cell, never from the house.
-- `cnemc-city`, the middle of the city's stations that hour.
+- `cnemc-city`, the middle of the city's stations that hour, for PM2.5, PM10, ozone, NO2 and the AQI.
 
 A station that publishes `<3` is below what its analyser can tell apart. The pack stores nothing for it, because 3 is a
 number the station never gave. For the city's middle it still counts as below 3, because in clean air most stations
@@ -35,18 +35,19 @@ CNEMC_CITY=          # the city as the centre writes it, with 市: 深圳市, �
 CNEMC_RADIUS_KM=15
 ```
 
-It needs `PACKS_ALLOW_CODE=1` and node v0.82 or later (for `role: private`).
+It needs `PACKS_ALLOW_CODE=1` and node v0.93.0 or later (for the cell's middle that distances are measured from).
 
 ## Where the data goes
 
 The page publishes no licence and no terms, so every channel is `role: private`. The node's page, readouts and
-sections use the readings. The daily export, a parent's aggregates, the report bundle and agents never see them.
+sections use the readings. The daily export, a parent's aggregates and the report bundle never carry them.
 
 ## What it does not know
 
 - The page is not a documented API. It answers only a request that looks like a browser, so the pack sends a
-  browser's user-agent. If the centre changes the page, the pack stops getting data and logs it. It never raises an
-  alert about it.
+  browser's user-agent. If the centre changes the page, the pack stops getting data and logs a line: the request
+  failing, or stations coming back that it cannot read. A renamed pollutant field stops that pollutant with no
+  log line. It never raises an alert about any of it.
 - The live hour only, as the page shows it. Nothing older is read.
 - No thresholds of its own and no alerts. Other people's stations never drive an alert on a node.
 - No history. It starts storing when it is turned on.

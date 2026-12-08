@@ -94,6 +94,41 @@ A.fetch(hc)
 assert hc.calls[2][1] == {"stationid": "WwcJd"}, "NMC_STATION wins over NODE_CITY"
 
 
+# the warnings keep their own clock: weather answers and warnings fail; ten minutes on, with the weather still
+# waiting its 30, the warnings are asked again and come back with the station's sensor and its Next days line
+class Flaky(HC):
+    def __init__(s): super().__init__(); s.down = True
+    def get(s, url, params=None, headers=None, timeout=None):
+        if url.endswith("findAlarm") and s.down:
+            s.calls.append((url, params, headers))
+            raise OSError("blackholed")
+        return super().get(url, params, headers, timeout)
+
+
+os.environ["PACK_OUT"] = tempfile.mkdtemp()
+os.environ["NMC_STATION"] = "AhpEU"
+fl = Flaky()
+s1, r1 = A.fetch(fl)
+assert s1 and "warnings" not in s1[0]["meta"] and not [x for x in r1 if x[2] == "warnings"], "a failed call stores no 0"
+past = datetime.now().timestamp() - 1
+os.utime(A._stamp("alarms"), (past, past))                  # ten minutes later, as far as the clocks know
+fl.down = False
+s2, r2 = A.fetch(fl)
+assert [c[0].rsplit("/", 1)[1] for c in fl.calls] == ["weather", "findAlarm", "findAlarm"], fl.calls
+assert s2[0]["meta"]["ahead_en_d1"].startswith("heavy rain") and len(s2[0]["meta"]["warnings"]) == 2
+assert {m for _, _, m, _ in r2} == {"warnings", "warning_level"}, "no weather rows: the weather was not asked"
+# two warnings polls in one hour are two rows, not one key the node keeps the first of
+import time  # noqa: E402
+time.sleep(1.1)
+os.utime(A._stamp("alarms"), (past, past))
+_, r3 = A.fetch(fl)
+assert {t for t, _, m, _ in r3 if m == "warning_level"} != {t for t, _, m, _ in r2 if m == "warning_level"}
+# a weather call between warnings keeps the last warnings in the sensor's meta
+os.utime(A._stamp("weather"), (past, past))
+s4, _ = A.fetch(fl)
+assert len(s4[0]["meta"]["warnings"]) == 2 and len(fl.calls) == 5, fl.calls
+
+
 class Down:
     def get(s, *a, **k): raise OSError("blackholed")
 
