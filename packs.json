@@ -103,7 +103,7 @@
     "name": "Surf, two days",
     "source": "fabcity/planetai-wild-packs/packs/surf",
     "author": "Tomas Diez (Fab City Foundation)",
-    "reads": "At 17:00, up to three surf spots a day for the next two days, from Open-Meteo's GFS Wave swell, sea level and wind, each with its best window (your own hours first), the swell, power, wind and tide spelled out, and a Windy link, buttons to say how it was, a journal of each spot, an ask command for any spot, and its line in Next days on Now (key-free)",
+    "reads": "At 17:00, up to three surf spots a day for the next two days, from Open-Meteo's GFS Wave swell, sea level and wind, each with its best window (your own hours first), the swell, power, wind and tide spelled out, and a Windy link, buttons to say how it was, a journal of each spot, an ask command for any spot, its line in Next days on Now, and a Surf feed for a community node's subscribers (key-free)",
     "kind": "code",
     "licence": "Apache-2.0 (code); Open-Meteo data CC BY 4.0, NOAA GFS Wave, Copernicus Marine / MeteoFrance (data)",
     "tested_with": "v0.91.0",

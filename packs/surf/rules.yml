@@ -20,7 +20,10 @@
            meta->>'text_en' AS text_en,
            meta->>'text_es' AS text_es,
            meta->>'text_id' AS text_id,
-           meta->>'buttons' AS buttons
+           meta->>'buttons' AS buttons,
+           meta->>'feed_en' AS feed_en,
+           meta->>'feed_id' AS feed_id,
+           meta->>'windows' AS windows
     FROM sensors
     WHERE sensor_id = 'surf'
       AND (meta->>'fetched') = CAST(CAST(now() AS date) AS text)
@@ -30,3 +33,10 @@
     en: "{text_en} {act} <your words>"
     es: "{text_es} {act} <tus palabras>"
     id: "{text_id} {act} <kata-katamu>"
+  # A community node sends this to the people who subscribed to Surf: the message without the ask, and the day's
+  # windows as data for the Telegram page. It has no buttons and no /act there. A private node ignores this block.
+  feed:
+    name: surf
+    en: "{feed_en}"
+    id: "{feed_id}"
+    data: windows

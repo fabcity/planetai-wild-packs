@@ -300,10 +300,15 @@ def ahead_text(picked: list[tuple[dict, dict]], locale: str, limit: int = 160) -
 
 
 def message(days: list[tuple[str, list]], locale: str, comfort_kw: float) -> str:
+    return _message(days, locale, comfort_kw, ask=True)
+
+
+def _message(days: list[tuple[str, list]], locale: str, comfort_kw: float, ask: bool) -> str:
     """The evening message. The rule appends ` {act} <your words>` to it; buttons come under it when the node sends them."""
     W = WORDS.get(locale, WORDS["en"])
     body = "\n\n".join(day_text(d, p, locale, comfort_kw) for d, p in days)
-    return f"{W['b_head']}\n\n{body}\n\n{W['b_foot']}"
+    foot = W["b_foot"] if ask else W["b_foot"].split("\n")[0]
+    return f"{W['b_head']}\n\n{body}\n\n{foot}"
 
 
 def keyboard(spots: list[dict]) -> list[list[dict]]:
@@ -320,3 +325,68 @@ def keyboard(spots: list[dict]) -> list[list[dict]]:
                  {"text": {loc: WORDS[loc]["elsewhere"] for loc in L}, "value": "elsewhere", "stage": "acted",
                   "ask": {loc: WORDS[loc]["ask_else"] for loc in L}}])
     return rows
+
+
+def feed_message(days: list[tuple[str, list]], locale: str, comfort_kw: float) -> str:
+    """The evening message for a community node's subscribers: `message` without its ask. A community node has no /act,
+    no buttons and no journal, so the footer keeps its first line ("check before you go") and drops "How was it?"."""
+    return _message(days, locale, comfort_kw, ask=False)
+
+
+LINE = {"en": {"waves": "{h} m at {t} s", "light": "light offshore", "off": "offshore", "glassy": "glassy",
+               "wind": "wind {w} km/h{d}", "from": " from the {d}"},
+        "id": {"waves": "{h} m tiap {t} s", "light": "angin ringan dari darat", "off": "angin dari darat", "glassy": "mulus",
+               "wind": "angin {w} km/h{d}", "from": " dari {d}"}}
+LIGHT_KMH = 15
+
+
+def window_runs(a: dict) -> list[list[float]]:
+    """Every good run as [from, to] in local decimal hours, end-exclusive as the message prints it: 05..12 is [5, 13],
+    and the hour 18 ends at dusk, [15, 18.5]."""
+    return [[f, 18.5 if t == LAST_H else t + 1] for f, t in a["runs"]]
+
+
+def _out_there(rows: list[dict], hours: str | None) -> tuple[dict | None, float | None, float | None]:
+    """What the model has for a day nothing passes on: the main swell's height and period and the wind, as means over
+    the hours in `hours` (DEFAULT_HOURS when unset) that have data, else over every hour between FIRST_H and LAST_H that
+    does. Not filtered by the spot's swell window or the period floor. (None, None, None) when there is no swell."""
+    mine = set(parse_hours(hours or DEFAULT_HOURS))
+    for keep in (lambda r: r["hr"] in mine, lambda r: FIRST_H <= r["hr"] <= LAST_H):
+        sw = [r for r in rows if keep(r) and r["h1"] is not None and r["t1"] is not None]
+        if sw:
+            break
+    else:
+        return None, None, None
+    wd = [r for r in sw if r["wind"] is not None]
+    return ({"h": _mean([r["h1"] for r in sw]), "t": _mean([r["t1"] for r in sw])},
+            _mean([r["wind"] for r in wd]) if wd else None, wd[0]["wdir"] if wd else None)
+
+
+def window_line(spot: dict, a: dict, locale: str, rows: list[dict] | None = None, hours: str | None = None) -> str:
+    """Swell height, period and wind in one short line, "1.5 m at 12 s, light offshore". A spot with a good run says it
+    from the chosen window's means. A spot with none says it from `rows` (the day's hourly rows) and `hours`, by
+    _out_there, so the line tells what is out there. "" when there is no swell to say."""
+    if a["good"]:
+        s, w, wdir = a["swell"], a["wind"], a["wdir"]
+    else:
+        s, w, wdir = _out_there(rows or [], hours)
+    if not s:
+        return ""
+    W = LINE[locale]
+    waves = W["waves"].format(h="%.1f" % s["h"], t="%.0f" % s["t"])
+    if w is None:
+        return waves
+    off = wdir is not None and within(wdir, spot["offshore"])
+    glassy = round(w) < GLASSY_KMH and not off
+    wind = (W["light"] if round(w) < LIGHT_KMH else W["off"]) if off else W["glassy"] if glassy else \
+        W["wind"].format(w=f"{w:.0f}", d=W["from"].format(d=_compass(wdir, locale)) if wdir is not None else "")
+    return f"{waves}, {wind}"
+
+
+def windows(results: list[tuple[dict, dict]], day: str, rows: dict | None = None, hours: str | None = None) -> list[dict]:
+    """The structured side of the feed line: one entry for every spot of `day`, in the order given, `runs: []` where
+    nothing is good. `rows` maps a spot's id to its day's hourly rows, for the line of a spot with no good run.
+    The Telegram page draws these as strips."""
+    return [{"spot": sp["name"], "day": day, "runs": window_runs(a),
+             "line": {loc: window_line(sp, a, loc, (rows or {}).get(sp["id"]), hours) for loc in ("en", "id")}}
+            for sp, a in results]

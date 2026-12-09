@@ -6,8 +6,8 @@ description: >-
   and wind. The model's grid is 16 km, so check the spot before you go. Rate it with a tap, `planetai run surf review`
   keeps a journal for each spot, and `planetai run surf ask <spot>` reads any spot's two days.
 author: Tomas Diez (Fab City Foundation)
-version: 0.3.0
-requires: { node: ">=0.91.0" }
+version: 0.4.0
+requires: { node: ">=0.94.0" }
 kind: code
 domain: coast
 metrics: [surf_good, surf_kw, surf_from_h, surf_to_h, surf_swell_m, surf_period_s, surf_swell_dir, surf_mixed,
@@ -30,6 +30,18 @@ env:
   - "# surf: swell power in kW/m above which a spot is marked big for you right now; it never hides a spot"
   - "SURF_COMFORT_KW=15"
 agent_scripts: [review, ask]
+feeds:
+  - name: surf
+    icon: 🏄
+    after: heat
+    en:
+      label: Surf
+      about: Which spots look good tomorrow and the day after, and at what hours.
+      when: "17:00, the day before"
+    id:
+      label: Selancar
+      about: Pantai mana yang terlihat bagus besok dan lusa, dan pada jam berapa.
+      when: "17.00, sehari sebelumnya"
 ahead: { id: surf, title: { en: Surf, es: Olas, id: Ombak }, sensor: surf, days: [ahead_d1, ahead_d2] }
 needs: >-
   Network to marine-api.open-meteo.com and api.open-meteo.com. No key. Three requests every three hours, each counted

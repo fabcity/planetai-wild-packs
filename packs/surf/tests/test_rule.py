@@ -22,9 +22,14 @@ assert (R["level"], R["cooldown_minutes"]) == ("warn", 720), R
 BUTTONS = json.dumps([[{"text": {"en": "I went", "es": "Fui", "id": "Saya pergi"}, "value": "went"}]])
 
 
+WINDOWS = json.dumps([{"spot": "Keramas", "day": "2026-11-03", "runs": [[6.5, 9.5]], "line": {"en": "1.6 m at 13 s, light offshore", "id": "1.6 m tiap 13 s"}}])
+
+
 def meta(fetched="2026-11-02", any_="1"):
     t = {loc: f"Tomorrow {loc}.\nSurf could be good at Keramas.\nCheck before you go. Tell me:" for loc in ("en", "es", "id")}
-    return {"fetched": fetched, "any": any_, "buttons": BUTTONS, **{f"text_{k}": v for k, v in t.items()}}
+    return {"fetched": fetched, "any": any_, "buttons": BUTTONS, **{f"text_{k}": v for k, v in t.items()},
+            "feed_en": "Tomorrow en.\nSurf could be good at Keramas.\nCheck before you go.",
+            "feed_id": "Besok.\nOmbak bisa bagus di Keramas.\nCek dulu.", "windows": WINDOWS}
 
 
 def run(now, m):
@@ -68,11 +73,23 @@ assert len(at_night(meta(fetched="2026-11-03"))) == 1, "3 Nov is today in the se
 assert at_night(meta(fetched="2026-11-02")) == [], "2 Nov is the UTC date, not the session's"
 print("  at 00:30 +08 (2 Nov in UTC) 'today' is 3 Nov, the session's zone")
 
-returned = {"sensor_id", "text_en", "text_es", "text_id", "buttons"}
+returned = {"sensor_id", "text_en", "text_es", "text_id", "buttons", "feed_en", "feed_id", "windows"}
 assert set(run("2026-11-02 17:05", meta())[0]) == returned
 for loc, tmpl in R["message"].items():
     ph = set(re.findall(r"\{(\w+)", tmpl))
     assert ph == {f"text_{loc}", "act"}, (loc, ph)
     assert tmpl.startswith(f"{{text_{loc}}} {{act}} "), tmpl
 print("  each message is its text, then {act}, then a few words, and every placeholder is a column or {act}")
+
+# The community path: the feed block is filled from the same row with str.format, as feeds.enqueue does.
+F = R["feed"]
+assert F["name"] == "surf" and F["data"] == "windows" and set(F) == {"name", "en", "id", "data"}, F
+row = run("2026-11-02 17:05", meta())[0]
+for loc in ("en", "id"):
+    assert set(re.findall(r"\{(\w+)", F[loc])) == {f"feed_{loc}"}, F[loc]
+    said = F[loc].format(**row)                     # a KeyError here is a line the node drops without a word
+    assert said == meta()[f"feed_{loc}"] and "{" not in said and "act" not in said.lower().split(), said
+    assert "<" not in said and "Write" not in said and "Tulis" not in said
+assert json.loads(row["windows"]) == json.loads(WINDOWS), row["windows"]
+print("  the feed block fills from the row: the feed line without the ask, and `windows` as the data")
 print("surf rule: all checks passed")

@@ -9,6 +9,8 @@ not at tomorrow: readings are ON CONFLICT DO NOTHING, and a row at a fixed futur
 forecast forever. The whole two-day message, in en, es and id, and its keyboard go into the meta of one summary
 sensor, `surf`, which the node replaces on every poll; rules.yml only reads it. The same meta holds the short line for
 Next days, `ahead_<locale>_d1` (tomorrow) and `_d2`, which pack.yaml's `ahead:` points at; `fetched` is the local date.
+For a community node's feed it also holds `feed_en` and `feed_id`, the same message without the ask, and `windows`, tomorrow's
+good hours at every watched spot as JSON text, which the rule hands to the feed block as its data.
 
 Contract: fetch(hc) -> (sensors, readings), like everything in app/sources.py.
 """
@@ -99,14 +101,17 @@ def fetch(hc):
             log.warning("surf: SURF_HOURS=%r gives no hours; using %s", hours, S.DEFAULT_HOURS)
     session_h = _setting("SURF_SESSION_H", int, 2)
     comfort = _setting("SURF_COMFORT_KW", float, 15)
-    sensors, readings, days = [], [], ([], [])
+    sensors, readings, days, rows1 = [], [], ([], []), {}
     for sp, sw, td, wd in zip(watch, swell, tide, wind):
         sid = f"surf-{sp['id']}"
         sensors.append({"sensor_id": sid, "source": "surf", "name": sp["name"], "lat": sp["lat"], "lon": sp["lon"],
                         "indoor": False, "local": False, "kind": "model", "scale": "bioregion", "cadence": "PT3H",
                         "meta": {"attribution": ATTRIBUTION, "dates": [d1, d2]}})
         for n, (day, suffix) in enumerate(((d1, ""), (d2, "_d2"))):
-            a = S.assess(sp, S.day_rows(sw, td, wd, day), minp, hours or None, session_h)
+            rows = S.day_rows(sw, td, wd, day)
+            if n == 0:
+                rows1[sp["id"]] = rows
+            a = S.assess(sp, rows, minp, hours or None, session_h)
             days[n].append((sp, a))
             s, x = a["swell"] or {}, a["second"] or {}
             f, t = a["window"] or (None, None)
@@ -119,11 +124,13 @@ def fetch(hc):
     picked = [S.pick(d) for d in days]
     buttons = S.keyboard([sp for sp, _ in picked[0]])
     text = {loc: S.message([(d1, picked[0]), (d2, picked[1])], loc, comfort) for loc in ("en", "es", "id")}
+    feed = {loc: S.feed_message([(d1, picked[0]), (d2, picked[1])], loc, comfort) for loc in ("en", "id")}
     ahead = {f"ahead_{loc}_d{n + 1}": S.ahead_text(picked[n], loc) for loc in ("en", "es", "id") for n in (0, 1)}
     first = watch[0]       # the pack has no position of its own, so the summary sits at the first watched spot
     sensors.append({"sensor_id": "surf", "source": "surf", "name": "Surf", "lat": first["lat"], "lon": first["lon"],
                     "indoor": False, "local": False, "kind": "model", "scale": "bioregion", "cadence": "PT3H",
                     "meta": {"attribution": ATTRIBUTION, "fetched": today, "any": "1" if any(picked) else "0",
-                             **{f"text_{loc}": t for loc, t in text.items()}, "buttons": json.dumps(buttons), **ahead}})
+                             **{f"text_{loc}": t for loc, t in text.items()}, "buttons": json.dumps(buttons), **ahead,
+                             **{f"feed_{loc}": t for loc, t in feed.items()}, "windows": json.dumps(S.windows(days[0], d1, rows1, hours or None))}})
     readings.append((now, "surf", "surf_spots_good", float(sum(a["good"] for d in days for _, a in d))))
     return sensors, readings
